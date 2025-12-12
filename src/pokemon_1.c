@@ -1897,9 +1897,29 @@ u16 GiveMoveToBattleMon(struct BattlePokemon *mon, u16 move)
 
 void SetMonMoveSlot(struct Pokemon *mon, u16 move, u8 slot)
 {
+    u16 oldMove;
+    u8 oldPp;
+
+    // Pega golpe e PP atuais
+    oldMove = GetMonData(mon, MON_DATA_MOVE1 + slot, NULL);
+    oldPp   = GetMonData(mon, MON_DATA_PP1 + slot, NULL);
+
+    // Atualiza golpe
     SetMonData(mon, MON_DATA_MOVE1 + slot, &move);
-    SetMonData(mon, MON_DATA_PP1 + slot, &gBattleMoves[move].pp);
+
+    if (oldMove == move)
+    {
+        // Se o Pokémon já sabia o golpe, preserva o PP
+        SetMonData(mon, MON_DATA_PP1 + slot, &oldPp);
+    }
+    else
+    {
+        // Se é um golpe novo, PP padrão
+        u8 newPp = gBattleMoves[move].pp;
+        SetMonData(mon, MON_DATA_PP1 + slot, &newPp);
+    }
 }
+
 
 void SetBattleMonMoveSlot(struct BattlePokemon *mon, u16 move, u8 slot)
 {

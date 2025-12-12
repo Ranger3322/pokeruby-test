@@ -73,6 +73,7 @@ extern const u8 gDexText_RegisterComplete[];
 extern const u8 gDexText_Searching[];
 extern const u8 gDexText_SearchComplete[];
 extern const u8 gDexText_NoMatching[];
+extern const u8 gText_YouAlreadyHaveThis[];
 
 extern const u8 DexText_SearchForPoke[];
 extern const u8 DexText_SwitchDex[];

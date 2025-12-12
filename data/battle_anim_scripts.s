@@ -373,6 +373,7 @@ gBattleAnims_Moves:: @ 81C7168
 	.4byte Move_WATER_PULSE
 	.4byte Move_DOOM_DESIRE
 	.4byte Move_PSYCHO_BOOST
+	.4byte Move_HURRICANE
 	.4byte PoundCopy
 
 	.align 2
@@ -10748,3 +10749,23 @@ Special_SubstituteToMon: @ 81D6BA6
 Special_MonToSubstitute: @ 81D6BB0
 	createvisualtask sub_814151C, 2, 0
 	end
+
+Move_HURRICANE:
+    loadspritegfx ANIM_TAG_GUST
+    loadspritegfx ANIM_TAG_IMPACT
+    monbg ANIM_BATTLER_DEF_PARTNER
+    call Unknown_81D61FB     
+    monbgprio_28 1
+    setalpha 12, 8
+    playsewithpan SE_M_GUST, SOUND_PAN_TARGET
+    createsprite gBattleAnimSpriteTemplate_83DA380, ANIM_BATTLER_ATTACKER, 2, 0, -16
+    createvisualtask sub_80DA09C, 5, 1, 70
+    waitforvisualfinish
+    createvisualtask AnimTask_ShakeMon2, 5, 1, 1, 0, 7, 1
+    createsprite gBasicHitSplatSpriteTemplate, ANIM_BATTLER_ATTACKER, 2, 0, 0, 1, 2
+    playsewithpan SE_M_RAZOR_WIND, SOUND_PAN_TARGET  
+    waitforvisualfinish
+    clearmonbg ANIM_BATTLER_DEF_PARTNER
+    blendoff
+    call Unknown_81D622B       
+    end

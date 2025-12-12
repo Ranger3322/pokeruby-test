@@ -3260,15 +3260,16 @@ void Task_TeamMonTMMove(u8 taskId)
         }
     }
 }
-
+// essa função altera o tm 
 void Task_TeamMonTMMove2(u8 taskId)
 {
     StringCopy(gStringVar2, gMoveNames[gPartyMenu.unk8]);
     StringExpandPlaceholders(gStringVar4, gOtherText_LearnedMove);
     DisplayPartyMenuMessage(gStringVar4, 1);
     AdjustFriendship(gPartyMenu.pokemon, FRIENDSHIP_EVENT_LEARN_TMHM);
-    if (ePartyMenu2.pmUnk282 == 0 && gPartyMenu.secondarySelectedIndex < ITEM_HM01_CUT)
-        RemoveBagItem(gPartyMenu.secondarySelectedIndex, 1);
+    // Removido o consumo de TM:
+    // if (ePartyMenu2.pmUnk282 == 0 && gPartyMenu.secondarySelectedIndex < ITEM_HM01_CUT)
+    //     RemoveBagItem(gPartyMenu.secondarySelectedIndex, 1);
     gTasks[taskId].func = Task_TeamMonTMMove3;
 }
 

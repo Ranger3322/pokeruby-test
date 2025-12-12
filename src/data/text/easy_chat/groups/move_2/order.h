@@ -197,6 +197,7 @@ u16 gEasyChatGroupOrder_Move2[] = {
     273,
     35,
     192,
+    355,
 };
 #elif GERMAN
 u16 gEasyChatGroupOrder_Move2[] = {

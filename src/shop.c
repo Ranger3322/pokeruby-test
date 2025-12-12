@@ -56,6 +56,9 @@ static void Shop_PrintItemDesc(void);
 static void Shop_DoCursorAction(u8);
 static void Shop_LoadViewportObjects(void);
 static void Shop_AnimViewportObjects(void);
+static void Shop_PrintPrice(u8 taskId);
+static void Shop_DoYesNoPurchase(u8 taskId);
+
 
 // iwram
 static struct MartInfo gMartInfo;
@@ -648,8 +651,8 @@ static void Shop_DoPricePrintAndReturnToBuyMenu(u8 taskId)
     Shop_DisplayPriceInList(gMartInfo.cursor, gMartInfo.cursor, 0);
     Task_ReturnToBuyMenu(taskId);
 }
-
-static void Task_DoItemPurchase(u8 taskId)
+// função para impedir a compra do tm 
+static void Task_DoItemPurchase(u8 taskId) 
 {
     Menu_EraseWindowRect(0x7, 0x8, 0xD, 0xD);
     sub_80A3FA0(gBGTilemapBuffers[1], 8, 9, 4, 4, 0);
@@ -658,9 +661,23 @@ static void Task_DoItemPurchase(u8 taskId)
 
     if (IsEnoughMoney(gSaveBlock1.money, gMartTotalCost))
     {
+        u16 itemId = gMartInfo.itemList[gMartInfo.choicesAbove + gMartInfo.cursor];
+
+        // 🚫 Impedir recomprar TM
+        if (ItemId_GetPocket(itemId) == POCKET_TM_HM && CheckBagHasItem(itemId, 1))
+        {
+            DisplayItemMessageOnField(
+                taskId,
+                gText_YouAlreadyHaveThis,
+                Shop_DoPricePrintAndReturnToBuyMenu,
+                0xC3E1
+            );
+            return;
+        }
+
         if (gMartInfo.martType == MART_TYPE_0)
         {
-            if (AddBagItem(gMartInfo.itemList[gMartInfo.choicesAbove + gMartInfo.cursor], gTasks[taskId].tItemCount))
+            if (AddBagItem(itemId, gTasks[taskId].tItemCount))
             {
                 DisplayItemMessageOnField(taskId, gOtherText_HereYouGo, Shop_DoItemTransaction, 0xC3E1);
                 Task_UpdatePurchaseHistory(taskId);
@@ -670,9 +687,10 @@ static void Task_DoItemPurchase(u8 taskId)
                 DisplayItemMessageOnField(taskId, gOtherText_NoRoomFor, Shop_DoPricePrintAndReturnToBuyMenu, 0xC3E1);
             }
         }
-        else // a normal mart is only type 0, so types 1 and 2 are decoration marts.
+        else
         {
-            if (AddDecoration(gMartInfo.itemList[gMartInfo.choicesAbove + gMartInfo.cursor]))
+            // Mart do tipo DECORAÇÃO
+            if (AddDecoration(itemId))
             {
                 if (gMartInfo.martType == MART_TYPE_1)
                     DisplayItemMessageOnField(taskId, gOtherText_HereYouGo2, Shop_DoItemTransaction, 0xC3E1);
@@ -702,8 +720,8 @@ static void Shop_DoYesNoPurchase(u8 taskId)
 static void Task_CancelItemPurchase(u8 taskId)
 {
     Shop_DisplayPriceInList(gMartInfo.cursor, gMartInfo.cursor, 0);
-    Menu_EraseWindowRect(0x7, 0x8, 0xD, 0xD);
-    sub_80A3FA0(gBGTilemapBuffers[1], 0x8, 0x9, 0x4, 0x4, 0);
+    Menu_EraseWindowRect(7, 8, 13, 13);
+    sub_80A3FA0(gBGTilemapBuffers[1], 8, 9, 4, 4, 0);
     Task_ReturnToBuyMenu(taskId);
 }
 
@@ -714,14 +732,24 @@ static void Shop_PrintPrice(u8 taskId)
 
     if (gMain.newKeys & A_BUTTON)
     {
-        gMartTotalCost = (ItemId_GetPrice(gMartInfo.itemList[gMartInfo.choicesAbove + gMartInfo.cursor]) >> GetPriceReduction(1)) * gTasks[taskId].tItemCount; // set total cost of your purchase.
-        Menu_EraseWindowRect(0, 0xA, 0xD, 0xD);
-        sub_80A3FA0(gBGTilemapBuffers[1], 0x1, 0xB, 0xC, 0x2, 0);
+        gMartTotalCost = (ItemId_GetPrice(
+                            gMartInfo.itemList[gMartInfo.choicesAbove + gMartInfo.cursor]
+                         ) >> GetPriceReduction(1))
+                         * gTasks[taskId].tItemCount;
+
+        Menu_EraseWindowRect(0, 10, 13, 13);
+        sub_80A3FA0(gBGTilemapBuffers[1], 1, 11, 12, 2, 0);
+
         BuyMenuDrawTextboxBG_Restore();
         Shop_DrawViewportTiles();
-        CopyItemName(gMartInfo.itemList[gMartInfo.choicesAbove + gMartInfo.cursor], gStringVar1);
-        ConvertIntToDecimalStringN(gStringVar2, gTasks[taskId].tItemCount, 0, 0x2);
-        ConvertIntToDecimalStringN(gStringVar3, gMartTotalCost, 0, 0x8);
+
+        CopyItemName(
+            gMartInfo.itemList[gMartInfo.choicesAbove + gMartInfo.cursor],
+            gStringVar1
+        );
+        ConvertIntToDecimalStringN(gStringVar2, gTasks[taskId].tItemCount, 0, 2);
+        ConvertIntToDecimalStringN(gStringVar3, gMartTotalCost, 0, 8);
+
         StringExpandPlaceholders(gStringVar4, gOtherText_ThatWillBe);
         DisplayItemMessageOnField(taskId, gStringVar4, Shop_DoYesNoPurchase, 0xC3E1);
     }
@@ -731,6 +759,9 @@ static void Shop_PrintPrice(u8 taskId)
         Task_ReturnToBuyMenu(taskId);
     }
 }
+
+
+
 
 // set the item count in the mart info to the maximum allowed by the player's budget.
 static void Shop_UpdateCurItemCountToMax(u8 taskId)

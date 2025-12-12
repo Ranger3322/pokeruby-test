@@ -1227,39 +1227,76 @@ static void sub_80A4548(u16 taskId, int topItemOffset, int bottomItemOffset, int
         text = gStringVar1;
         text = sub_80A425C(taskId, text, i);
 
+        // ─────────────────────────────
+        // TMs (itemId < ITEM_HM01_CUT)
+        // ─────────────────────────────
         if (gCurrentBagPocketItemSlots[slot].itemId < ITEM_HM01_CUT)
         {
             const u8 *moveName;
-            gBGTilemapBuffers[2][tilemapOffset + 0] = 0x59;
-            gBGTilemapBuffers[2][tilemapOffset + 1] = 0x4F;
+
+            // Ícone “TM”
+            gBGTilemapBuffers[2][tilemapOffset + 0]  = 0x59;
+            gBGTilemapBuffers[2][tilemapOffset + 1]  = 0x4F;
             gBGTilemapBuffers[2][tilemapOffset + 32] = 0x69;
             gBGTilemapBuffers[2][tilemapOffset + 33] = 0x4F;
-            moveName = gMoveNames[ItemIdToBattleMoveId(gCurrentBagPocketItemSlots[slot].itemId)];
-            sub_80A41E0(text, gCurrentBagPocketItemSlots[slot].itemId - (ITEM_TM01_FOCUS_PUNCH - 1), moveName, gCurrentBagPocketItemSlots[slot].quantity, 2);
-        }
-        else
-        {
-            const u8 *moveName;
-            gBGTilemapBuffers[2][tilemapOffset + 0] = 0x105D;
-            gBGTilemapBuffers[2][tilemapOffset + 1] = 0x105E;
-            gBGTilemapBuffers[2][tilemapOffset + 32] = 0x106D;
-            gBGTilemapBuffers[2][tilemapOffset + 33] = 0x106E;
+
+            // Posição do número do TM
             text[0] = EXT_CTRL_CODE_BEGIN;
             text[1] = 0x13;
-            text[2] = 0x11;
+            text[2] = 8;
             text += 3;
-            text = ConvertIntToDecimalString(text, gCurrentBagPocketItemSlots[slot].itemId - (ITEM_HM01_CUT - 1));
+
+            // Número do TM (01, 25, 50, etc.)
+            text = ConvertIntToDecimalStringN(
+                        text,
+                        gCurrentBagPocketItemSlots[slot].itemId - (ITEM_TM01_FOCUS_PUNCH - 1),
+                        STR_CONV_MODE_LEADING_ZEROS,
+                        2);
+
+            // Posição do nome do golpe
             text[0] = EXT_CTRL_CODE_BEGIN;
             text[1] = 0x13;
             text[2] = 0x18;
             text += 3;
+
+            // Nome do golpe
+            moveName = gMoveNames[ItemIdToBattleMoveId(gCurrentBagPocketItemSlots[slot].itemId)];
+            AlignStringInMenuWindow(text, moveName, 0x78, 0);
+        }
+        // ─────────────────────────────
+        // HMs (itemId >= ITEM_HM01_CUT) – igual ao original
+        // ─────────────────────────────
+        else
+        {
+            const u8 *moveName;
+            gBGTilemapBuffers[2][tilemapOffset + 0]  = 0x105D;
+            gBGTilemapBuffers[2][tilemapOffset + 1]  = 0x105E;
+            gBGTilemapBuffers[2][tilemapOffset + 32] = 0x106D;
+            gBGTilemapBuffers[2][tilemapOffset + 33] = 0x106E;
+
+            text[0] = EXT_CTRL_CODE_BEGIN;
+            text[1] = 0x13;
+            text[2] = 0x11;
+            text += 3;
+
+            text = ConvertIntToDecimalString(
+                        text,
+                        gCurrentBagPocketItemSlots[slot].itemId - (ITEM_HM01_CUT - 1));
+
+            text[0] = EXT_CTRL_CODE_BEGIN;
+            text[1] = 0x13;
+            text[2] = 0x18;
+            text += 3;
+
             moveName = gMoveNames[ItemIdToBattleMoveId(gCurrentBagPocketItemSlots[slot].itemId)];
             AlignStringInMenuWindow(text, moveName, 0x78, 0);
         }
 
+        // Imprime a linha montada
         Menu_PrintText(gStringVar1, 14, y);
     }
 }
+
 
 static void sub_80A46FC(u16 taskId, int b, int c, int d)
 {
@@ -2404,15 +2441,19 @@ static void OnBagClose_Shop(u8 taskId)
 static void OnItemSelect_Shop(u8 taskId)
 {
     sub_80A7590();
-    gTasks[taskId].data[10] = gBagPocketScrollStates[sCurrentBagPocket].scrollTop + gBagPocketScrollStates[sCurrentBagPocket].cursorPos + 1;
+    gTasks[taskId].data[10] = gBagPocketScrollStates[sCurrentBagPocket].scrollTop 
+                            + gBagPocketScrollStates[sCurrentBagPocket].cursorPos + 1;
     sub_80A48E8(taskId, gBagPocketScrollStates[sCurrentBagPocket].cursorPos, gBagPocketScrollStates[sCurrentBagPocket].cursorPos);
     sub_80A73FC();
     CopyItemName(gSpecialVar_ItemId, gStringVar2);
-    if (ItemId_GetPrice(gSpecialVar_ItemId) == 0)
+
+    if (ItemId_GetPrice(gSpecialVar_ItemId) == 0
+     || ItemId_GetPocket(gSpecialVar_ItemId) == POCKET_TM_HM)
     {
+        // mensagem: não pode vender esse item
         StringExpandPlaceholders(gStringVar4, gOtherText_CantBuyThat);
         DisplayCannotUseItemMessage(taskId, gStringVar4, sub_80A6444, 1);
-    }
+    }   
     else
     {
         StringExpandPlaceholders(gStringVar4, gOtherText_HowManyToSell);
